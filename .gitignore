@@ -1,9 +1,9 @@
-/build*
-!build_gtsam.sh
+/build
 /debug*
-install*
 .idea
 *.pyc
+/build_*/
+/install*/
 *.DS_Store
 *.swp
 *:Zone.Identifier

@@ -8,16 +8,6 @@ import gtwrap.template_instantiator as instantiator
 
 class CheckMixin:
     """Mixin to provide various checks."""
-    fixed_width_integer_types: Tuple = (
-        "int8_t",
-        "uint8_t",
-        "int16_t",
-        "uint16_t",
-        "int32_t",
-        "uint32_t",
-        "int64_t",
-        "uint64_t",
-    )
     # Data types that are primitive types
     not_ptr_type: Tuple = (
         "int",
@@ -26,9 +16,8 @@ class CheckMixin:
         "char",
         "unsigned char",
         "size_t",
-        "string",
         "Key",  # This is an alias for a uint64_t
-    ) + fixed_width_integer_types
+    )
     # Ignore the namespace for these datatypes
     ignore_namespace: Tuple = ('Matrix', 'Vector', 'Point2', 'Point3')
     # Matrix-like view types that can alias MATLAB double matrix storage.
@@ -165,7 +154,7 @@ class FormatMixin:
         name = str(name)
 
         if is_constructor:
-            formatted_type_name += self.data_type.get(name) or name # FIXME wrapper fails here with new version of GTSAM due to unhashable Typename
+            formatted_type_name += self.data_type.get(name) or name
         elif is_method:
             formatted_type_name += self.data_type_param.get(name) or name
         else:

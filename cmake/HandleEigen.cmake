@@ -1,6 +1,6 @@
 ###############################################################################
 # Option for using system Eigen or GTSAM-bundled Eigen
-option(GTSAM_USE_SYSTEM_EIGEN "Find and use system-installed Eigen. If 'off', use the one bundled with GTSAM" ON)
+option(GTSAM_USE_SYSTEM_EIGEN "Find and use system-installed Eigen. If 'off', use the one bundled with GTSAM" OFF)
 
 if(NOT GTSAM_USE_SYSTEM_EIGEN)
   # This option only makes sense if using the embedded copy of Eigen, it is
@@ -26,8 +26,6 @@ if(GTSAM_USE_SYSTEM_EIGEN)
     endif()
     
     set(GTSAM_EIGEN_VERSION "${EIGEN3_VERSION}")
-
-    message("USING EIGEN SYSTEM INSTALLATION")
 else()
     # Use bundled Eigen include path.
     # Clear any variables set by FindEigen3
@@ -54,7 +52,6 @@ else()
 
     list(APPEND GTSAM_EXPORTED_TARGETS gtsam_eigen3)
     set(GTSAM_EXPORTED_TARGETS "${GTSAM_EXPORTED_TARGETS}")
-    message("USING EIGEN BUNDLED IN GTSAM")
     # Detect Eigen version:
     set(EIGEN_VER_H "${GTSAM_EIGEN_INCLUDE_FOR_BUILD}/Eigen/src/Core/util/Macros.h")
     file(READ "${EIGEN_VER_H}" STR_EIGEN_VERSION)

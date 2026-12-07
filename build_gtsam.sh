@@ -23,7 +23,7 @@ unstable_build=false
 use_expmap=true
 use_tangent_preintegr=true
 use_tbb=true
-use_march_native=true
+use_march_native=false
 install=false
 use_ninja=false
 no_optim=false
@@ -206,12 +206,16 @@ if [[ "$rebuild_only" == false ]]; then
     "-DGTSAM_INSTALL_MATLAB_TOOLBOX=$(bool_to_cmake "$matlab_wrap")"
     "-DGTSAM_WITH_TBB=$(bool_to_cmake "$use_tbb")"
     -DGTSAM_WITH_EIGEN_MKL=OFF
+    # Share the system Eigen with ROS, Pinocchio and downstream packages.
+    -DGTSAM_USE_SYSTEM_EIGEN=ON
     "-DGTSAM_UNSTABLE_BUILD_PYTHON=$(bool_to_cmake "$python_wrap")"
     "-DGTSAM_TANGENT_PREINTEGRATION=$(bool_to_cmake "$use_tangent_preintegr")"
     "-DGTSAM_POSE3_EXPMAP=$(bool_to_cmake "$use_expmap")"
     "-DGTSAM_ROT3_EXPMAP=$(bool_to_cmake "$use_expmap")"
     "-DGTSAM_BUILD_WITH_MARCH_NATIVE=$(bool_to_cmake "$use_march_native")"
     "-DCMAKE_INSTALL_PREFIX=$install_path"
+    '-DCMAKE_INSTALL_RPATH=$ORIGIN'
+    -DCMAKE_INSTALL_RPATH_USE_LINK_PATH=FALSE
   )
   [[ "$use_ninja"  == true ]] && cmake_args+=( -G Ninja )
   [[ "$no_optim"   == true ]] && cmake_args+=( -DNO_OPTIMIZATION=ON )

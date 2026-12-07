@@ -55,15 +55,7 @@ class MatlabWrapper(CheckMixin, FormatMixin):
             'int': 'numeric',
             'size_t': 'numeric',
             'Key': 'numeric',
-            'bool': 'logical',
-            'int8_t': 'int8',
-            'uint8_t': 'uint8',
-            'int16_t': 'int16',
-            'uint16_t': 'uint16',
-            'int32_t': 'int32',
-            'uint32_t': 'uint32',
-            'int64_t': 'int64',
-            'uint64_t': 'uint64',
+            'bool': 'logical'
         }
         # Map the data type into the type used in Matlab methods.
         # Found in matlab.h in old wrapper
@@ -80,15 +72,7 @@ class MatlabWrapper(CheckMixin, FormatMixin):
             'Matrix': 'double',
             'ConstMatrixView': 'double',
             'Key': 'numeric',
-            'bool': 'bool',
-            'int8_t': 'int8',
-            'uint8_t': 'uint8',
-            'int16_t': 'int16',
-            'uint16_t': 'uint16',
-            'int32_t': 'int32',
-            'uint32_t': 'uint32',
-            'int64_t': 'int64',
-            'uint64_t': 'uint64',
+            'bool': 'bool'
         }
         # The amount of times the wrapper has created a call to geometry_wrapper
         self.wrapper_id = 0
