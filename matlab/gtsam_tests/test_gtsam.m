@@ -21,6 +21,9 @@ testJacobianFactor
 display 'Starting: testValues'
 testValues
 
+display 'Starting: testLinearize'
+testLinearize
+
 display 'Starting: testGradients'
 testGradients
 
