@@ -53,6 +53,9 @@ testRotatingImuCovariance
 display 'Starting: testPriorFactor'
 testPriorFactor
 
+display 'Starting: testISAM2Params'
+testISAM2Params
+
 %% examples
 display 'Starting: testLocalizationExample'
 testLocalizationExample

@@ -540,11 +540,21 @@ class ISAM2Params {
   void print(string str = "") const;
 
   /** Getters and Setters for all properties */
+  // One overload per std::variant alternative, because MATLAB has no variants.
+  @pybind_lambda
   void setOptimizationParams(
-      const gtsam::ISAM2Params::OptimizationParams& optimizationParams);
+      const gtsam::ISAM2GaussNewtonParams& optimizationParams);
+  @pybind_lambda
+  void setOptimizationParams(
+      const gtsam::ISAM2DoglegParams& optimizationParams);
+  @pybind_lambda
+  void setOptimizationParams(
+      const gtsam::ISAM2DoglegLineSearchParams& optimizationParams);
+  @pybind_lambda
+  void setRelinearizeThreshold(double relinearizeThreshold);
+  @pybind_lambda
   void setRelinearizeThreshold(
-      const gtsam::ISAM2Params::RelinearizationThreshold&
-          relinearizeThreshold);
+      const gtsam::ISAM2ThresholdMap& relinearizeThreshold);
   string getFactorization() const;
   void setFactorization(const string& factorization);
 
