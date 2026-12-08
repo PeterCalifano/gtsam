@@ -28,6 +28,6 @@ for i = 1:numel(optimizationParams)
             isam.update();
         end
         estimate = isam.calculateEstimate();
-        EXPECT('ISAM2 estimate', estimate.atPose2(symbol('x', 2)).equals(odometry, 1e-6));
+        CHECK('ISAM2 estimate', estimate.atPose2(symbol('x', 2)).equals(odometry, 1e-6));
     end
 end

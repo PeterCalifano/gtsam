@@ -1,5 +1,10 @@
 % Test runner script - runs each test 
 
+%% wrapper
+% Run first: this test expects a fresh MATLAB process.
+display 'Starting: testWrapperDeconstructorGuard'
+testWrapperDeconstructorGuard;
+
 %% geometry
 display 'Starting: testCal3Unified'
 testCal3Unified
