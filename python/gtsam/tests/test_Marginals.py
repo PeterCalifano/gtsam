@@ -99,6 +99,30 @@ class TestMarginals(GtsamTestCase):
         np.testing.assert_allclose(joint.at(l1, x3), block(l1, x3), atol=1e-8)
         np.testing.assert_allclose(joint.at(x3, x3), block(x3, x3), atol=1e-8)
 
+    def test_factorization(self):
+        """QR should solve a tight link with a weak prior, which Cholesky rejects."""
+        graph = gtsam.NonlinearFactorGraph()
+        graph.add(
+            gtsam.PriorFactorPoint3(
+                X(1), np.zeros(3), gtsam.noiseModel.Isotropic.Sigma(3, 10.0)
+            )
+        )
+        graph.add(
+            gtsam.BetweenFactorPoint3(
+                X(1), X(2), np.zeros(3), gtsam.noiseModel.Isotropic.Sigma(3, 1e-6)
+            )
+        )
+        values = gtsam.Values()
+        values.insert(X(1), np.zeros(3))
+        values.insert(X(2), np.zeros(3))
+
+        marginals = gtsam.Marginals(graph, values, gtsam.Marginals.Factorization.QR)
+        np.testing.assert_allclose(
+            marginals.marginalCovariance(X(2)), 100.0 * np.eye(3), atol=1e-6
+        )
+        with self.assertRaises(RuntimeError):
+            gtsam.Marginals(graph, values).marginalCovariance(X(2))
+
 
 if __name__ == "__main__":
     unittest.main()

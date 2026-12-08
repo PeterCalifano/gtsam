@@ -59,6 +59,9 @@ testPriorFactor
 display 'Starting: testISAM2Params'
 testISAM2Params
 
+display 'Starting: testMarginals'
+testMarginals
+
 %% examples
 display 'Starting: testLocalizationExample'
 testLocalizationExample
