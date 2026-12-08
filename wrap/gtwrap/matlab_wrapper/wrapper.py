@@ -1505,7 +1505,6 @@ class MatlabWrapper(CheckMixin, FormatMixin):
 
         params = self._wrapper_unwrap_arguments(
             method.args, arg_id=1, instantiated_class=instantiated_class)[0]
-        # Capture Ref output args before method may be reassigned to a string below.
         eigen_ref_args = [arg for arg in method.args.backup.list()
                           if self.is_eigen_ref(arg.ctype)]
 
@@ -1517,11 +1516,6 @@ class MatlabWrapper(CheckMixin, FormatMixin):
         if isinstance(method, instantiator.InstantiatedMethod):
             method_name = method.to_cpp()
             obj_start = 'obj->'
-
-            if method.instantiations:
-                # method_name += '<{}>'.format(
-                #     self._format_type_name(method.instantiations))
-                method = method.to_cpp()
 
         elif isinstance(method, instantiator.InstantiatedStaticMethod):
             method_name = self._format_static_method(method, '::')
@@ -1775,6 +1769,7 @@ class MatlabWrapper(CheckMixin, FormatMixin):
                 # Setter
                 if "_set_" in method_name:
                     is_ptr_type = not self.is_optional(extra.ctype) and \
+                        not self.is_shared_ptr(extra.ctype) and \
                         self.can_be_pointer(extra.ctype) and \
                         not self.is_enum(extra.ctype, collector_func[1])
                     return_body = '  obj->{0} = {1}{0};'.format(
@@ -2091,6 +2086,44 @@ class MatlabWrapper(CheckMixin, FormatMixin):
                 with open(path_to_file, 'w') as f:
                     f.write(c[1])
 
+    def convert_shared_ptr_types(self, namespace):
+        """Use ``T*`` for every ``std::shared_ptr<T>`` argument, return and property."""
+        functions = []
+
+        # Loop through all elements in the namespace and convert shared_ptr types
+        for element in namespace.content:
+
+            if isinstance(element, parser.Namespace):
+                self.convert_shared_ptr_types(element)
+
+            elif isinstance(element, parser.Class):
+                functions += (element.ctors + element.methods +
+                              element.static_methods)
+                for prop in element.properties:
+                    prop.ctype = self.shared_ptr_type(prop.ctype)
+
+            elif isinstance(element, parser.GlobalFunction):
+                functions.append(element)
+
+        # Loop through all functions and convert shared_ptr types in arguments and return types
+        for function in functions:
+
+            for arg in function.args.list():
+                arg.ctype = self.shared_ptr_type(arg.ctype)
+                
+            if not isinstance(function, parser.Constructor):
+                return_type = function.return_type
+                return_type.type1 = self.shared_ptr_type(return_type.type1)
+                # The parser splits pair<T*, U*> into two types, but keeps a
+                # pair of templated types as one.
+                if self.is_pair(return_type.type1):
+                    params = list(return_type.type1.template_params)
+                    types = [self.shared_ptr_type(param) for param in params]
+                    if types != params and not any(
+                            isinstance(t, parser.TemplatedType)
+                            for t in types):
+                        return_type.type1, return_type.type2 = types
+
     def wrap(self, files, path):
         """High level function to wrap the project."""
         content = ""
@@ -2103,6 +2136,9 @@ class MatlabWrapper(CheckMixin, FormatMixin):
         source_name = files[0] if len(files) == 1 else ";".join(files)
         parsed_result = parser.Module.parse_string(
             content, source_name=source_name)
+
+        # Convert all std::shared_ptr<T> types to T* for Matlab compatibility
+        self.convert_shared_ptr_types(parsed_result)
 
         # Instantiate the module
         module = instantiator.instantiate_namespace(parsed_result)

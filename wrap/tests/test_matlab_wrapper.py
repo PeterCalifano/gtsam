@@ -600,6 +600,41 @@ class TestWrap(unittest.TestCase):
         self.assertIn("isa(varargin{1},'char')", matlab)
         self.assertIn('std::string solver = unwrap< std::string >(in[0]);', cpp)
 
+    def test_std_shared_ptr(self):
+        """std::shared_ptr<T> generates the same wrapper as T*."""
+        interface = """
+            namespace ns {{
+            class Model {{
+              Model();
+            }};
+            class Factor {{
+              Factor({argument} model);
+              {model} model() const;
+              static {model} Create();
+              pair<{model}, {model}> models() const;
+              template<T = {{double}}>
+              pair<{model}, T> modelAndValue() const;
+              {model} property;
+            }};
+            {model} makeModel({argument} model);
+            }}
+        """
+        generated = []
+        for model, argument in (
+            ('ns::Model*', 'const ns::Model*'),
+            ('std::shared_ptr<ns::Model>', 'const std::shared_ptr<ns::Model>&')):
+            with tempfile.TemporaryDirectory() as directory:
+                source = Path(directory) / 'pointers.i'
+                source.write_text(interface.format(model=model,
+                                                   argument=argument),
+                                  encoding='UTF-8')
+                wrapper = MatlabWrapper(module_name='pointers')
+                generated.append(wrapper.wrap([str(source)], path=directory))
+
+        self.assertEqual(generated[0], generated[1])
+        self.assertIn('wrap_shared_ptr(obj->model(),"ns.Model", false)',
+                      str(generated[1]))
+
     def test_enum(self):
         """Test interface file with only enum info."""
         file = osp.join(self.INTERFACE_DIR, 'enum.i')

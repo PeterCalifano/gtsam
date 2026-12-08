@@ -553,7 +553,7 @@ mxArray* create_object(const std::string& classname, void *pointer, bool isVirtu
   input[1] = mxCreateNumericMatrix(1, 1, mxUINT32OR64_CLASS, mxREAL);
   *reinterpret_cast<void**>(mxGetData(input[1])) = pointer;
   // If the class is virtual, use the RTTI name to look up the derived matlab type
-  const char *derivedClassName;
+  string derivedClassName = classname;
   if(isVirtual) {
     const mxArray *rttiRegistry = mexGetVariablePtr("global", "gtsamwrap_rttiRegistry");
     if(!rttiRegistry)
@@ -561,35 +561,21 @@ mxArray* create_object(const std::string& classname, void *pointer, bool isVirtu
       "gtsam wrap:  RTTI registry is missing - it could have been cleared from the workspace."
       "  You can issue 'clear all' to completely clear the workspace, and next time a wrapped object is"
       " created the RTTI registry will be recreated.");
+    // A derived type that is missing from the interface files gets the declared class, as in
+    // pybind11. This is not an error, but the methods of the derived type are not available.
     const mxArray *derivedNameMx = mxGetField(rttiRegistry, 0, rttiName);
-    if(!derivedNameMx)
-      mexErrMsgTxt((
-      "gtsam wrap:  The derived class type " + string(rttiName) + " was not found in the RTTI registry.  "
-      "Try calling 'clear all' twice consecutively - we have seen things not get unloaded properly the "
-      "first time.  If this does not work, this may indicate an inconsistency in your wrap interface file.  "
-      "The most likely cause for this is that a base class was marked virtual in the wrap interface "
-      "definition header file for gtsam or for your module, but a derived type was returned by a C++ "
-      "function and that derived type was not marked virtual (or was not specified in the wrap interface "
-      "definition header at all).").c_str());
-    size_t strLen = mxGetN(derivedNameMx);
-    char *buf = new char[strLen+1];
-    if(mxGetString(derivedNameMx, buf, strLen+1))
-      mexErrMsgTxt("gtsam wrap:  Internal error reading RTTI table, try 'clear all' to clear your workspace and reinitialize the toolbox.");
-    derivedClassName = buf;
+    if(derivedNameMx)
+      derivedClassName = unwrap<string>(derivedNameMx);
     input[2] = mxCreateString("void");
     nargin = 3;
-  } else {
-    derivedClassName = classname.c_str();
   }
   // Call special pointer constructor, which sets 'self'
-  mexCallMATLAB(1,&result, nargin, input, derivedClassName);
+  mexCallMATLAB(1,&result, nargin, input, derivedClassName.c_str());
   // Deallocate our memory
   mxDestroyArray(input[0]);
   mxDestroyArray(input[1]);
-  if(isVirtual) {
+  if(isVirtual)
     mxDestroyArray(input[2]);
-    delete[] derivedClassName;
-  }
   return result;
 }
 

@@ -1,6 +1,7 @@
 """Mixins for reducing the amount of boilerplate in the main wrapper class."""
 
 import re
+from copy import copy
 
 from typing import Any, Tuple, Union
 
@@ -147,6 +148,17 @@ class CheckMixin:
         if not self.is_optional(arg_type):
             raise ValueError(f'Expected std::optional<T>, got {arg_type}')
         return arg_type.template_params[0]
+
+    @staticmethod
+    def shared_ptr_type(arg_type: parser.Type) -> parser.Type:
+        """Return ``std::shared_ptr<T>`` as the equivalent interface type ``T*``."""
+        if (isinstance(arg_type, parser.TemplatedType)
+                and arg_type.typename.qualified_name() == 'std::shared_ptr'
+                and len(arg_type.template_params) == 1):
+            value_type = copy(arg_type.template_params[0])
+            value_type.is_shared_ptr = '*'
+            return value_type
+        return arg_type
 
     @staticmethod
     def is_pair(arg_type: parser.Type) -> bool:
