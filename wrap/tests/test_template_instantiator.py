@@ -489,6 +489,31 @@ class TestTemplateInstantiator(unittest.TestCase):
         self.assertEqual(new_typename.name, "double")
         self.assertEqual(new_typename.instantiated_name(), "double")
 
+    def test_instantiate_member_type(self):
+        """Test that a known member type becomes the wrapped class."""
+        arg = Argument.rule.parse_string("const POSE::Rotation& rot")[0]
+        instantiations = [Typename.rule.parse_string("gtsam::Pose3")[0]]
+        new_type = instantiate_type(arg.ctype, ["POSE"],
+                                    instantiations=instantiations,
+                                    cpp_typename="ExampleClass",
+                                    instantiated_class=None)
+
+        self.assertEqual(new_type.typename.name, "Rot3")
+        self.assertEqual(new_type.typename.namespaces, ["gtsam"])
+        self.assertTrue(new_type.is_const)
+        self.assertTrue(new_type.is_ref)
+
+        # Other member types keep their C++ name.
+        arg = Argument.rule.parse_string("const T::Value& value")[0]
+        instantiations = [Typename.rule.parse_string("ns::Example")[0]]
+        new_type = instantiate_type(arg.ctype, ["T"],
+                                    instantiations=instantiations,
+                                    cpp_typename="ExampleClass",
+                                    instantiated_class=None)
+
+        self.assertEqual(new_type.typename.name, "Example::Value")
+        self.assertEqual(new_type.typename.namespaces, ["ns"])
+
     def test_instantiate_args_list(self):
         """Test for instantiate_args_list."""
         args = ArgumentList.rule.parse_string("T x, double y, string z")[0]

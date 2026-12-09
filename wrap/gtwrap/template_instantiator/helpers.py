@@ -13,6 +13,18 @@ InstantiatedMember = Union['InstantiatedConstructor', 'InstantiatedMethod',
                            'InstantiatedStaticMethod',
                            'InstantiatedGlobalFunction']
 
+# C++ member types that name another wrapped class. C++ resolves them, but
+# MATLAB needs the name of the wrapped class.
+# TODO: Let interface files declare member aliases, for example
+# `using Rotation = gtsam::Rot3;` inside `class Pose3`, and resolve T::Member
+# names from those declarations instead of from this GTSAM-specific table.
+MEMBER_TYPES = {
+    'gtsam::Pose2::Rotation': ('Rot2', ['gtsam']),
+    'gtsam::Pose2::Translation': ('Point2', ['gtsam']),
+    'gtsam::Pose3::Rotation': ('Rot3', ['gtsam']),
+    'gtsam::Pose3::Translation': ('Point3', ['gtsam']),
+}
+
 
 def is_scoped_template(template_typenames: Sequence[str],
                        str_arg_typename: str):
@@ -84,6 +96,10 @@ def instantiate_type(
                                           instantiation.templated_name()),
             namespaces=instantiation.namespaces,
         )
+        if str(new_typename) in MEMBER_TYPES:
+            name, namespaces = MEMBER_TYPES[str(new_typename)]
+            new_typename = parser.type.Typename(name=name,
+                                                namespaces=namespaces)
 
         return parser.Type(
             typename=new_typename,
