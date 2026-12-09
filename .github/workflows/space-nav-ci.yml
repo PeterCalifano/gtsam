@@ -69,11 +69,16 @@ jobs:
           -DGTSAM_BUILD_WITH_MARCH_NATIVE=OFF
           -DPYTHON_EXECUTABLE="$(which python)"
 
-      - name: Build the libraries and the Python wrapper
-        run: cmake --build build --parallel 4
+      - name: Build the library
+        run: cmake --build build --target gtsam --parallel 4
 
       - name: Build the C++ tests
         run: cmake --build build --target all.tests --parallel 4
+
+      # Runners have 16 GB of RAM, and the largest Python wrapper files need
+      # up to 7 GB each to compile, so only two compile at a time.
+      - name: Build the Python wrapper
+        run: cmake --build build --parallel 2
 
       # Save the cache before the tests, so that a test failure keeps it.
       - name: Save compiler cache
