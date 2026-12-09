@@ -1,0 +1,90 @@
+name: develop-space-nav CI
+
+# Only this fork has this file, so updates from borglab never conflict with it.
+# The CMake options match the local build from build_gtsam.sh that the
+# space-nav repositories use, without the MATLAB toolbox.
+on:
+  push:
+    branches:
+      - develop-space-nav
+  pull_request:
+    branches:
+      - develop-space-nav
+  workflow_dispatch:
+
+concurrency:
+  group: space-nav-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Ubuntu 24.04, GCC 13, Release
+    runs-on: ubuntu-24.04
+    env:
+      CC: gcc-13
+      CXX: g++-13
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 2G
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ccache libboost-all-dev libeigen3-dev ninja-build
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install Python packages
+        run: python -m pip install -r python/dev_requirements.txt
+
+      - name: Restore compiler cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-space-nav-ubuntu24.04-gcc13-${{ github.sha }}
+          restore-keys: ccache-space-nav-ubuntu24.04-gcc13-
+
+      - name: Configure
+        run: >-
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          -DGTSAM_BUILD_UNSTABLE=OFF
+          -DGTSAM_BUILD_PYTHON=ON
+          -DGTSAM_UNSTABLE_BUILD_PYTHON=OFF
+          -DGTSAM_INSTALL_MATLAB_TOOLBOX=OFF
+          -DGTSAM_WITH_TBB=OFF
+          -DGTSAM_USE_SYSTEM_EIGEN=ON
+          -DGTSAM_TANGENT_PREINTEGRATION=ON
+          -DGTSAM_POSE3_EXPMAP=ON
+          -DGTSAM_ROT3_EXPMAP=ON
+          -DGTSAM_SLOW_BUT_CORRECT_BETWEENFACTOR=ON
+          -DGTSAM_BUILD_WITH_MARCH_NATIVE=OFF
+          -DPYTHON_EXECUTABLE="$(which python)"
+
+      - name: Build the libraries and the Python wrapper
+        run: cmake --build build --parallel 4
+
+      - name: Build the C++ tests
+        run: cmake --build build --target all.tests --parallel 4
+
+      # Save the cache before the tests, so that a test failure keeps it.
+      - name: Save compiler cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-space-nav-ubuntu24.04-gcc13-${{ github.sha }}
+
+      - name: Run the C++ tests
+        run: ctest --test-dir build --output-on-failure --parallel 4
+
+      - name: Run the Python tests
+        run: cmake --build build --target python-test
